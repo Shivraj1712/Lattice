@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Full-Stack Starter API
+  version: 1.0.0
+  description: Starter Go + Fiber v3 REST API specification.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Checks API availability and PostgreSQL database connectivity.
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service and database are healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Database connectivity check failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          example: ok
+        database:
+          type: string
+          example: connected
+

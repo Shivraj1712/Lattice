@@ -1,0 +1,17 @@
+# Environment files
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs & OS/editor artifacts
+*.log
+.DS_Store
+.vscode/
+.idea/
+

@@ -1,0 +1,42 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/signal"
+	"starter/backend/internal/app"
+	"syscall"
+)
+
+func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	})))
+
+	application, err := app.New()
+	if err != nil {
+		slog.Error("failed to setup the application", "error", err)
+		os.Exit(1)
+	}
+	go func() {
+		err := application.Run()
+		if err != nil {
+			slog.Error("failed to start the server", "error", err)
+			os.Exit(1)
+		}
+	}()
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+	signal.Stop(quit)
+
+	shutdownCtx, stop := context.WithTimeout(context.Background(), application.Cfg.HTTP.HTTPShutdownTimeout)
+	defer stop()
+	err = application.GracefulShutdown(shutdownCtx)
+	if err != nil {
+		slog.Error("graceful shutdown failed", "error", err)
+		os.Exit(1)
+	}
+	slog.Info("Graceful Shutdown Successful!")
+}
