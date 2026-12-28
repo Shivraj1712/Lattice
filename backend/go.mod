@@ -3,7 +3,7 @@ module starter/backend
 go 1.26.0
 
 require (
-	github.com/caarlos0/env v3.5.0+incompatible
+	github.com/caarlos0/env/v11 v11.4.2
 	github.com/gofiber/fiber/v3 v3.8.0
 	github.com/joho/godotenv v1.5.1
 )

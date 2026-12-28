@@ -1,17 +1,28 @@
 services:
   - type: web
-    name: starter-backend
+    name: lattice-backend
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /health
+    healthCheckPath: /healthz
     envVars:
+      - key: APP_ENV
+        value: PRODUCTION
+      - key: HTTP_PORT
+        value: "8080"
+      - key: HTTP_FRONTEND_ORIGIN
+        sync: false
       - key: DATABASE_URL
         sync: false
-      - key: FRONTEND_ORIGIN
+      - key: REDIS_URL
         sync: false
       - key: ACCESS_SECRET
         sync: false
       - key: REFRESH_SECRET
         sync: false
-
+      - key: GOOGLE_CLIENT
+        sync: false
+      - key: GOOGLE_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false

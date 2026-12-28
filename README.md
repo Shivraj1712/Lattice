@@ -1,14 +1,11 @@
-# Full-Stack Starter Template
+# Lattice v2.0
 
-A clean, minimal, reusable full-stack starter repository scaffold with a **Go + Fiber v3** `backend/` layout and a **React + TypeScript + Vite** `frontend/` layout.
+A full-stack project with a **Go + Fiber v3** `backend/` and a **React + TypeScript + Vite** `frontend/`.
 
 ## Folder Structure
 
 ```text
 .
-├── .github/
-│   └── workflows/
-│       └── ci.yml
 ├── .gitignore
 ├── Makefile
 ├── README.md
@@ -29,14 +26,13 @@ A clean, minimal, reusable full-stack starter repository scaffold with a **Go + 
 │       ├── auth/
 │       ├── config/
 │       ├── database/
-│       ├── handler/
-│       ├── middleware/
-│       ├── mocks/
+│       ├── handlers/
+│       ├── integrations/
+│       ├── middlewares/
 │       ├── models/
 │       ├── repository/
 │       ├── routes/
-│       ├── service/
-│       └── validator/
+│       └── service/
 └── frontend/
     ├── .env.example
     ├── .gitignore
@@ -55,14 +51,10 @@ A clean, minimal, reusable full-stack starter repository scaffold with a **Go + 
         ├── api/
         │   ├── client.ts
         │   └── health.ts
-        ├── assets/
-        ├── components/
         ├── hooks/
         │   └── useHealth.ts
-        ├── pages/
-        │   └── HomePage.tsx
-        ├── types/
-        └── utils/
+        └── pages/
+            └── HomePage.tsx
 ```
 
 ## Quick Start
@@ -96,14 +88,14 @@ A clean, minimal, reusable full-stack starter repository scaffold with a **Go + 
 | `make vet` | Run `go vet ./...` inside `backend/` |
 | `make build` | Build the backend binary (`backend/bin/api`) and frontend `dist/` |
 | `make mocks` | Regenerate Go interface mocks into `backend/internal/mocks/` via `mockery` |
-| `make up` | Build and start PostgreSQL, backend, and frontend via `docker compose up --build` |
+| `make up` | Build and start PostgreSQL, Redis, backend, and frontend via `docker compose up --build` |
 | `make down` | Stop containers via `docker compose down` |
 
 ## Deployment
 
 ### Backend on Render (Render CLI)
 
-`render.yaml` configures a Docker Web Service (`rootDir: backend`, `healthCheckPath: /health`, and env vars marked `sync: false`).
+`render.yaml` configures a Docker Web Service (`rootDir: backend`, `healthCheckPath: /healthz`, `APP_ENV=PRODUCTION`, `HTTP_PORT=8080`, and secret/environment-specific env vars marked `sync: false`).
 
 ```bash
 render login
@@ -111,7 +103,7 @@ render blueprints validate render.yaml
 render blueprints launch
 ```
 
-Supply `DATABASE_URL`, `FRONTEND_ORIGIN`, `ACCESS_SECRET`, and `REFRESH_SECRET` when prompted.
+Supply `HTTP_FRONTEND_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, `ACCESS_SECRET`, `REFRESH_SECRET`, `GOOGLE_CLIENT`, `GOOGLE_SECRET`, and `GOOGLE_CALLBACK_URL` when prompted.
 
 ### Frontend on Vercel (Vercel CLI)
 
