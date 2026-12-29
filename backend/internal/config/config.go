@@ -35,11 +35,11 @@ type HTTPConfig struct {
 }
 
 type PostgresConfig struct {
-	URL                    string        `env:"DATABASE_URL,required"`
-	PostgresMaxConns       int32         `env:"POSTGRES_MAX_CONNS" envDefault:"40"`
-	PostgresMinConns       int32         `env:"POSTGRES_MIN_CONNS" envDefault:"4"`
-	PostgresMaxOpenTimeout time.Duration `env:"POSTGRES_MAX_OPEN_TIMEOUT" envDefault:"30m"`
-	PostgresMaxIdleTimeout time.Duration `env:"POSTGRES_MAX_IDLE_TIMEOUT" envDefault:"1h"`
+	URL                 string        `env:"DATABASE_URL,required"`
+	PostgresMaxConns    int32         `env:"POSTGRES_MAX_CONNS" envDefault:"40"`
+	PostgresMinConns    int32         `env:"POSTGRES_MIN_CONNS" envDefault:"4"`
+	PostgresMaxLifeTime time.Duration `env:"POSTGRES_MAX_LIFE_TIME" envDefault:"30m"`
+	PostgresMaxIdleTime time.Duration `env:"POSTGRES_MAX_IDLE_TIME" envDefault:"1h"`
 }
 
 type RedisConfig struct {
@@ -72,7 +72,7 @@ func Fetch() (Config, error) {
 	}
 	var cfg Config
 	if err := env.Parse(&cfg); err != nil {
-		return Config{}, fmt.Errorf("failed to fetch Configuration parsing: %w", err)
+		return Config{}, fmt.Errorf("failed to fetch Configuration parsing: %w\n", err)
 	}
 	if err := cfg.validate(); err != nil {
 		return Config{}, err

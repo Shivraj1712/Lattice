@@ -25,6 +25,7 @@ func main() {
 			slog.Error("failed to start the server", "error", err)
 			os.Exit(1)
 		}
+		slog.Info("Server is running on port: " + application.Cfg.HTTP.HTTPPort)
 	}()
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
