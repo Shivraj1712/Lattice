@@ -27,6 +27,7 @@ func NewPostgres(ctx context.Context, cfg *config.PostgresConfig) (*Postgres, er
 	}
 	pingErr := pool.Ping(ctx)
 	if pingErr != nil {
+		pool.Close()
 		return &Postgres{}, fmt.Errorf("postgres ping error:%w", pingErr)
 	}
 	return &Postgres{db: pool}, nil
