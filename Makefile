@@ -4,7 +4,7 @@ tidy:
 	cd backend && go mod tidy
 
 backend:
-	cd backend && go run ./cmd/api/main.go
+	cd backend && air
 
 frontend:
 	cd frontend && npm run dev
