@@ -1,40 +1,118 @@
-# Lattice
+# Lattice v2.0
 
-Lattice is a full-stack project showcase platform where developers can sign up, publish their projects, and browse work shared by others. It is built as a monorepo with a Go backend and a Next.js frontend, deployed separately.
+A full-stack project with a **Go + Fiber v3** `backend/` and a **React + TypeScript + Vite** `frontend/`.
 
-## What it does
+## Folder Structure
 
-- Users create an account with email/password or sign in via Google OAuth
-- Each user gets a profile page listing all the projects they have published
-- Projects include a title, description, category, GitHub link, live demo link, and a cover image
-- Anyone can browse all published projects without logging in
-- Authenticated users can create, update, and delete their own projects
-- Public profiles can be viewed by anyone — useful for sharing your portfolio
-
-## Repository structure
-
+```text
+.
+├── .gitignore
+├── Makefile
+├── README.md
+├── docker-compose.yml
+├── render.yaml
+├── backend/
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── .mockery.yaml
+│   ├── Dockerfile
+│   ├── go.mod
+│   ├── cmd/
+│   │   └── api/
+│   ├── docs/
+│   │   └── openapi.yaml
+│   └── internal/
+│       ├── app/
+│       ├── auth/
+│       ├── config/
+│       ├── database/
+│       ├── handlers/
+│       ├── integrations/
+│       ├── middlewares/
+│       ├── models/
+│       ├── repository/
+│       ├── routes/
+│       └── service/
+└── frontend/
+    ├── .env.example
+    ├── .gitignore
+    ├── Dockerfile
+    ├── index.html
+    ├── nginx.conf
+    ├── package.json
+    ├── package-lock.json
+    ├── tsconfig.json
+    ├── vercel.json
+    ├── vite.config.ts
+    └── src/
+        ├── App.tsx
+        ├── index.css
+        ├── main.tsx
+        ├── api/
+        │   ├── client.ts
+        │   └── health.ts
+        ├── hooks/
+        │   └── useHealth.ts
+        └── pages/
+            └── HomePage.tsx
 ```
-Lattice/
-├── server/    # Go + Fiber REST API (deployed on Render)
-└── client/    # Next.js 16 frontend (deployed on Vercel)
+
+## Quick Start
+
+1. Copy the environment templates if local `.env` files do not already exist:
+
+   ```bash
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   ```
+
+2. Once your Go handlers/packages and React entry files are added, run the full stack via Docker Compose:
+
+   ```bash
+   make up
+   ```
+
+   Stop all containers:
+
+   ```bash
+   make down
+   ```
+
+## Make Commands
+
+| Command | Description |
+| --- | --- |
+| `make tidy` | Run `go mod tidy` inside `backend/` |
+| `make backend` | Run the Go API server (`go run ./cmd/api/main.go`) |
+| `make frontend` | Start the Vite dev server (`npm run dev`) |
+| `make vet` | Run `go vet ./...` inside `backend/` |
+| `make build` | Build the backend binary (`backend/bin/api`) and frontend `dist/` |
+| `make mocks` | Regenerate Go interface mocks into `backend/internal/mocks/` via `mockery` |
+| `make up` | Build and start PostgreSQL, Redis, backend, and frontend via `docker compose up --build` |
+| `make down` | Stop containers via `docker compose down` |
+
+## Deployment
+
+### Backend on Render (Render CLI)
+
+`render.yaml` configures a Docker Web Service (`rootDir: backend`, `healthCheckPath: /healthz`, `APP_ENV=PRODUCTION`, `HTTP_PORT=8080`, and secret/environment-specific env vars marked `sync: false`).
+
+```bash
+render login
+render blueprints validate render.yaml
+render blueprints launch
 ```
 
-See each subdirectory's own README for setup and deployment details.
+Supply `HTTP_FRONTEND_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, `ACCESS_SECRET`, `REFRESH_SECRET`, `GOOGLE_CLIENT`, `GOOGLE_SECRET`, and `GOOGLE_CALLBACK_URL` when prompted.
 
-## Tech stack
+### Frontend on Vercel (Vercel CLI)
 
-| Layer | Technology |
-|---|---|
-| Backend | Go, Fiber v2, GORM, PostgreSQL (Neon), Redis (Upstash) |
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Axios |
-| Auth | Local (bcrypt) + Google OAuth via Goth |
-| Media | Cloudinary |
-| API Docs | Swagger (swaggo) |
+`frontend/vercel.json` configures the SPA rewrite fallback to `/index.html`.
 
-## Live deployment
-
-| Service | URL |
-|---|---|
-| Frontend | https://latticegoproject.vercel.app |
-| Backend API | https://lattice-xd9g.onrender.com |
-| Swagger docs | https://lattice-xd9g.onrender.com/swagger/ |
+```bash
+cd frontend
+vercel login
+vercel link
+vercel env add VITE_API_URL production
+vercel --prod
+```

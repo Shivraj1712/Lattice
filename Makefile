@@ -1,17 +1,27 @@
-SERVER_DIR=server
-CLIENT_DIR=client 
+.PHONY: tidy backend frontend vet build mocks up down
 
-.PHONY : dev tidy server server-build client-build swag
-
-dev:
-	cd $(CLIENT_DIR) && bun run dev
 tidy:
-	cd $(SERVER_DIR) && go mod tidy
-server:
-	cd $(SERVER_DIR) && air
-swag: 
-	cd $(SERVER_DIR) && swag init -d . -g cmd/api/main.go --parseDependency --parseInternal -o docs
-server-build:
-	cd $(SERVER_DIR) && go build -o ./bin/server ./cmd/api/main.go
-client-build:
-	cd $(CLIENT_DIR) && bun run build
+	cd backend && go mod tidy
+
+backend:
+	cd backend && go run ./cmd/api/main.go
+
+frontend:
+	cd frontend && npm run dev
+
+vet:
+	cd backend && go vet ./...
+
+build:
+	cd backend && go build -o bin/api ./cmd/api
+	cd frontend && npm run build
+
+mocks:
+	cd backend && mockery
+
+up:
+	docker compose up --build
+
+down:
+	docker compose down
+

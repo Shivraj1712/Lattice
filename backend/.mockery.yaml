@@ -1,0 +1,8 @@
+with-expecter: true
+recursive: true
+all: true
+dir: ./internal
+exclude:
+  - ./internal/mocks
+output: ./internal/mocks
+outpkg: mocks

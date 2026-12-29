@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: Lattice API
+  version: 2.0.0
+  description: Lattice Go + Fiber v3 REST API specification.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      description: Checks API availability.
+      operationId: getHealthz
+      responses:
+        "200":
+          description: Service is healthy
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /csrf:
+    get:
+      summary: Get CSRF token
+      description: Issues the `csrf_token_lattice` cookie and returns a CSRF token for use in the `X-CSRF-Token` request header.
+      operationId: getCsrfToken
+      responses:
+        "200":
+          description: CSRF token generated
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsrfResponse"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - success
+        - message
+        - request_id
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Server is up and running on port : 8080"
+        request_id:
+          type: string
+          example: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+    CsrfResponse:
+      type: object
+      required:
+        - csrf_token
+        - success
+        - request_id
+      properties:
+        csrf_token:
+          type: string
+          example: 8f9b3d2e1a4c5b6d7e8f9a0b1c2d3e4f
+        success:
+          type: boolean
+          example: true
+        request_id:
+          type: string
+          example: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+        - request_id
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: too many request! try again later
+        request_id:
+          type: string
+          example: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c

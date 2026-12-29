@@ -1,0 +1,18 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build & local dev artifacts
+tmp/
+bin/
+/api
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.out
+*.test
+coverage.*
+
