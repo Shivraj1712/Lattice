@@ -1,4 +1,4 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: Lattice API
   version: 2.0.0
@@ -27,7 +27,7 @@ paths:
   /csrf:
     get:
       summary: Get CSRF token
-      description: Issues the `csrf_token_lattice` cookie and returns a CSRF token for use in the `X-CSRF-Token` request header.
+      description: Issues the `csrf_token_lattice` cookie and returns a CSRF token for use in the `X-CSRF-Token` header.
       operationId: getCsrfToken
       responses:
         "200":
@@ -43,6 +43,11 @@ paths:
                 $ref: "#/components/schemas/CsrfResponse"
         "429":
           description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
           content:
             application/json:
               schema:
