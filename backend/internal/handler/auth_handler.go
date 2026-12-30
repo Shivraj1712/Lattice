@@ -181,6 +181,9 @@ func (h *AuthHandler) Logout(c fiber.Ctx) error {
 }
 
 func (h *AuthHandler) OAuthBegin(c fiber.Ctx) error {
+	if c.Query("state") != "" {
+		return fiber.ErrBadRequest
+	}
 	return goth_fiber.BeginAuthHandler(c)
 }
 
