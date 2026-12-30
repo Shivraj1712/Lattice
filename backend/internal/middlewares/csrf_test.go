@@ -41,13 +41,11 @@ func newCSRFTestApp(appEnv string) *fiber.App {
 	return app
 }
 
-func TestCSRF_SkipsHealthzAndPublicAuthRoutes(t *testing.T) {
+func TestCSRF_SkipsHealthzAndOAuthRoutes(t *testing.T) {
 	app := newCSRFTestApp("DEVELOPMENT")
 
 	paths := []string{
 		"/healthz",
-		"/api/v2/auth/login",
-		"/api/v2/auth/signup",
 		"/api/v2/auth/google",
 		"/api/v2/auth/google/callback",
 	}
@@ -62,10 +60,12 @@ func TestCSRF_SkipsHealthzAndPublicAuthRoutes(t *testing.T) {
 	}
 }
 
-func TestCSRF_ProtectsCookieAuthAndOtherPostRoutes(t *testing.T) {
+func TestCSRF_ProtectsAuthAndOtherPostRoutes(t *testing.T) {
 	app := newCSRFTestApp("DEVELOPMENT")
 
 	protectedPaths := []string{
+		"/api/v2/auth/signup",
+		"/api/v2/auth/login",
 		"/api/v2/auth/refresh",
 		"/api/v2/auth/logout",
 		"/api/v2/projects",

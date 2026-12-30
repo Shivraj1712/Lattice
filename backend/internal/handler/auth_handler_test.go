@@ -290,6 +290,21 @@ func TestAuthHandler_Logout(t *testing.T) {
 }
 
 func TestAuthHandler_OAuthErrors(t *testing.T) {
+	t.Run("OAuthBegin returns 400 when state query param is supplied", func(t *testing.T) {
+		svc := mocks.NewAuthServiceInterface(t)
+		app := newTestAuthApp(svc, "DEVELOPMENT")
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v2/auth/google?state=client-supplied", nil)
+		resp, err := app.Test(req)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+		var errBody map[string]any
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&errBody))
+		assert.Equal(t, false, errBody["success"])
+		assert.Equal(t, "Bad Request", errBody["message"])
+	})
+
 	t.Run("OAuthBegin returns 400 when provider is not configured", func(t *testing.T) {
 		svc := mocks.NewAuthServiceInterface(t)
 		app := newTestAuthApp(svc, "DEVELOPMENT")
@@ -310,4 +325,3 @@ func TestAuthHandler_OAuthErrors(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 	})
 }
-

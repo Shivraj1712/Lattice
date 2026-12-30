@@ -70,8 +70,11 @@ paths:
       tags:
         - Auth
       summary: Register a new user
-      description: Creates a local user account, hashes the password, and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Exempt from CSRF checks.
+      description: Creates a local user account, hashes the password, and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Requires CSRF cookie (`csrf_token_lattice`) and `X-CSRF-Token` header.
       operationId: signup
+      security:
+        - CSRFCookie: []
+          CSRFHeader: []
       requestBody:
         required: true
         content:
@@ -112,6 +115,21 @@ paths:
               example:
                 success: false
                 message: "Invalid Inputs! Enter valid inputs"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "403":
+          description: Invalid or missing CSRF token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: invalid or missing csrf token
                 request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
         "409":
           description: Account with this email already exists
@@ -159,8 +177,11 @@ paths:
       tags:
         - Auth
       summary: Log in with email and password
-      description: Authenticates a local user account and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Exempt from CSRF checks.
+      description: Authenticates a local user account and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Requires CSRF cookie (`csrf_token_lattice`) and `X-CSRF-Token` header.
       operationId: login
+      security:
+        - CSRFCookie: []
+          CSRFHeader: []
       requestBody:
         required: true
         content:
@@ -216,6 +237,21 @@ paths:
               example:
                 success: false
                 message: Unauthorized
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "403":
+          description: Invalid or missing CSRF token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: invalid or missing csrf token
                 request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
         "429":
           description: Rate limit exceeded
@@ -444,7 +480,7 @@ paths:
       tags:
         - Auth
       summary: Begin OAuth authentication
-      description: Initiates the OAuth flow via `goth_fiber` and redirects to the provider authorization URL. Exempt from CSRF checks for `google`.
+      description: Initiates the OAuth flow via `goth_fiber` and redirects to the provider authorization URL. Exempt from CSRF checks for `google`. Rejects any client-supplied `state` query parameter with `400 Bad Request`.
       operationId: oauthBegin
       parameters:
         - in: path
@@ -455,6 +491,12 @@ paths:
             type: string
             enum:
               - google
+        - in: query
+          name: state
+          required: false
+          description: Disallowed client-supplied OAuth state parameter; supplying a non-empty `state` value returns `400 Bad Request`.
+          schema:
+            type: string
       responses:
         "307":
           description: Temporary redirect to the OAuth provider authorization URL
@@ -473,13 +515,20 @@ paths:
               schema:
                 type: string
         "400":
-          description: Unsupported or unconfigured OAuth provider
+          description: Client-supplied `state` parameter provided or unsupported/unconfigured OAuth provider
           headers:
             X-Request-ID:
               description: Unique request identifier
               schema:
                 type: string
           content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Bad Request
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
             text/plain:
               schema:
                 type: string

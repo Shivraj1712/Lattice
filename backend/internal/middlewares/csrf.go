@@ -28,8 +28,6 @@ func CSRF(cfg *config.Config) fiber.Handler {
 		Next: func(c fiber.Ctx) bool {
 			path := c.Path()
 			return path == "/healthz" ||
-				path == "/api/v2/auth/signup" ||
-				path == "/api/v2/auth/login" ||
 				path == "/api/v2/auth/google" ||
 				path == "/api/v2/auth/google/callback"
 		},
