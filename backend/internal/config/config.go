@@ -58,7 +58,7 @@ type AuthConfig struct {
 type GoogleConfig struct {
 	GoogleClient      string `env:"GOOGLE_CLIENT,required"`
 	GoogleSecret      string `env:"GOOGLE_SECRET,required"`
-	GoogleCallbackURL string `env:"GOOGLE_CALLBACK_URL" envDefault:"http://localhost:8080/api/v2/google/callback"`
+	GoogleCallbackURL string `env:"GOOGLE_CALLBACK_URL" envDefault:"http://localhost:8080/api/v2/auth/google/callback"`
 }
 
 func Fetch() (Config, error) {
