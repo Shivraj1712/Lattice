@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"starter/backend/internal/app"
+	"github.com/Shivraj1712/Lattice.git/internal/app"
 	"syscall"
 )
 

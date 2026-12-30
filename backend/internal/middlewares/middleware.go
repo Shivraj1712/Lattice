@@ -1,7 +1,7 @@
 package middlewares
 
 import (
-	"starter/backend/internal/config"
+	"github.com/Shivraj1712/Lattice.git/internal/config"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/requestid"

@@ -6,11 +6,18 @@ info:
 servers:
   - url: http://localhost:8080
     description: Local development server
+tags:
+  - name: System
+    description: Health and CSRF utility endpoints
+  - name: Auth
+    description: Cookie-based local and Google OAuth authentication endpoints
 paths:
   /healthz:
     get:
+      tags:
+        - System
       summary: Health check
-      description: Checks API availability.
+      description: Checks API availability. Exempt from rate limiting and CSRF checks.
       operationId: getHealthz
       responses:
         "200":
@@ -26,8 +33,10 @@ paths:
                 $ref: "#/components/schemas/HealthResponse"
   /csrf:
     get:
+      tags:
+        - System
       summary: Get CSRF token
-      description: Issues the `csrf_token_lattice` cookie and returns a CSRF token for use in the `X-CSRF-Token` header.
+      description: Issues the `csrf_token_lattice` cookie (`HttpOnly=false`, `Path=/`, `SameSite=Lax` or `SameSite=None; Secure` in production) and returns a CSRF token for use in the `X-CSRF-Token` header.
       operationId: getCsrfToken
       responses:
         "200":
@@ -35,6 +44,10 @@ paths:
           headers:
             X-Request-ID:
               description: Unique request identifier
+              schema:
+                type: string
+            Set-Cookie:
+              description: Sets the `csrf_token_lattice` cookie
               schema:
                 type: string
           content:
@@ -52,8 +65,608 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/auth/signup:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      description: Creates a local user account, hashes the password, and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Exempt from CSRF checks.
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpRequest"
+      responses:
+        "201":
+          description: User registered and authenticated
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Set-Cookie:
+              description: Sets `lattice_access_token` and `lattice_refresh_token` (`HttpOnly`, `Path=/`, `SameSite=Lax` or `SameSite=None; Secure` in production)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+              example:
+                success: true
+                message: "User Sign Up Successful!"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "400":
+          description: Malformed request body or input validation failed
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: "Invalid Inputs! Enter valid inputs"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "409":
+          description: Account with this email already exists
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Conflict
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: internal server error
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+  /api/v2/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Log in with email and password
+      description: Authenticates a local user account and sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies. Exempt from CSRF checks.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Set-Cookie:
+              description: Sets `lattice_access_token` and `lattice_refresh_token` (`HttpOnly`, `Path=/`, `SameSite=Lax` or `SameSite=None; Secure` in production)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+              example:
+                success: true
+                message: "User Login Successful!"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "400":
+          description: Invalid payload/inputs or account registered via OAuth instead of local password
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Try using Google as account was registered using Google authentication
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "401":
+          description: Invalid email or password
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Unauthorized
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: internal server error
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+  /api/v2/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Refresh access token
+      description: Validates the `lattice_refresh_token` HttpOnly cookie and issues a new `lattice_access_token` cookie. Requires CSRF cookie (`csrf_token_lattice`) and `X-CSRF-Token` header.
+      operationId: refreshToken
+      security:
+        - RefreshTokenCookie: []
+          CSRFCookie: []
+          CSRFHeader: []
+      responses:
+        "200":
+          description: Access token refreshed
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Set-Cookie:
+              description: Sets `lattice_access_token` (`HttpOnly`, `Path=/`, `SameSite=Lax` or `SameSite=None; Secure` in production)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+              example:
+                success: true
+                message: "Token refreshed successfully!"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "401":
+          description: Missing, invalid, revoked, or expired refresh token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Unauthorized
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "403":
+          description: Invalid or missing CSRF token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: invalid or missing csrf token
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "404":
+          description: Associated user record not found
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Not Found
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: internal server error
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+  /api/v2/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Log out current user
+      description: Requires a valid `lattice_access_token` cookie and CSRF token (`csrf_token_lattice` cookie + `X-CSRF-Token` header). Revokes `lattice_refresh_token` in the database if present (ignoring not-found) and clears both auth cookies.
+      operationId: logout
+      security:
+        - AccessTokenCookie: []
+          CSRFCookie: []
+          CSRFHeader: []
+      parameters:
+        - in: cookie
+          name: lattice_refresh_token
+          required: false
+          description: Optional refresh token cookie to revoke server-side
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Logout successful and auth cookies cleared
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Set-Cookie:
+              description: Clears `lattice_access_token` and `lattice_refresh_token` (`Max-Age=0`/`Expires` in past, `Path=/`, `HttpOnly`, `SameSite=Lax` or `SameSite=None; Secure` in production)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+              example:
+                success: true
+                message: "User logged out successfully!"
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "401":
+          description: Missing, invalid, or expired access token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Unauthorized
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "403":
+          description: Invalid or missing CSRF token
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: invalid or missing csrf token
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: internal server error
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+  /api/v2/auth/{provider}:
+    get:
+      tags:
+        - Auth
+      summary: Begin OAuth authentication
+      description: Initiates the OAuth flow via `goth_fiber` and redirects to the provider authorization URL. Exempt from CSRF checks for `google`.
+      operationId: oauthBegin
+      parameters:
+        - in: path
+          name: provider
+          required: true
+          description: OAuth provider name (currently `google`)
+          schema:
+            type: string
+            enum:
+              - google
+      responses:
+        "307":
+          description: Temporary redirect to the OAuth provider authorization URL
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Location:
+              description: External OAuth authorization URL
+              schema:
+                type: string
+                format: uri
+            Set-Cookie:
+              description: Temporary Goth OAuth session cookie
+              schema:
+                type: string
+        "400":
+          description: Unsupported or unconfigured OAuth provider
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            text/plain:
+              schema:
+                type: string
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/auth/{provider}/callback:
+    get:
+      tags:
+        - Auth
+      summary: Handle OAuth callback
+      description: Completes OAuth authentication, creates or verifies the matching provider user account, sets `lattice_access_token` and `lattice_refresh_token` HttpOnly cookies, and redirects to `HTTP_FRONTEND_ORIGIN`. Exempt from CSRF checks for `google`.
+      operationId: oauthCallback
+      parameters:
+        - in: path
+          name: provider
+          required: true
+          description: OAuth provider name (currently `google`)
+          schema:
+            type: string
+            enum:
+              - google
+        - in: query
+          name: code
+          required: false
+          description: Authorization code returned by the OAuth provider
+          schema:
+            type: string
+        - in: query
+          name: state
+          required: false
+          description: OAuth state token returned by the provider
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirects to the configured frontend origin (`HTTP_FRONTEND_ORIGIN`) with auth cookies set
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+            Location:
+              description: Frontend origin URL
+              schema:
+                type: string
+                format: uri
+            Set-Cookie:
+              description: Sets `lattice_access_token` and `lattice_refresh_token` (`HttpOnly`, `Path=/`, `SameSite=Lax` or `SameSite=None; Secure` in production)
+              schema:
+                type: string
+        "401":
+          description: OAuth authentication failed
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: OAuth authentication failed
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "409":
+          description: Account already exists with a different sign-in method or provider ID
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: Account already exists with a different sign-in method
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
+        "429":
+          description: Rate limit exceeded
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          headers:
+            X-Request-ID:
+              description: Unique request identifier
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                message: internal server error
+                request_id: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
 components:
+  securitySchemes:
+    AccessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: lattice_access_token
+    RefreshTokenCookie:
+      type: apiKey
+      in: cookie
+      name: lattice_refresh_token
+    CSRFCookie:
+      type: apiKey
+      in: cookie
+      name: csrf_token_lattice
+    CSRFHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
   schemas:
+    SignUpRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 2
+          example: Alice
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          example: password123
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          example: password123
+    AuthSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - request_id
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "User Login Successful!"
+        request_id:
+          type: string
+          example: 7f8c3f3d-9c2a-4c6e-a1b2-3d4e5f6a7b8c
     HealthResponse:
       type: object
       required:

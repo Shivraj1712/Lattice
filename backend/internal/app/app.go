@@ -3,9 +3,14 @@ package app
 import (
 	"context"
 	"net/http"
-	"starter/backend/internal/config"
-	"starter/backend/internal/database"
-	"starter/backend/internal/middlewares"
+
+	"github.com/Shivraj1712/Lattice.git/internal/config"
+	"github.com/Shivraj1712/Lattice.git/internal/database"
+	"github.com/Shivraj1712/Lattice.git/internal/integrations"
+	"github.com/Shivraj1712/Lattice.git/internal/middlewares"
+	"github.com/Shivraj1712/Lattice.git/internal/routes"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/csrf"
@@ -16,8 +21,8 @@ import (
 type Application struct {
 	Fiber    *fiber.App
 	Cfg      *config.Config
-	Postgres *database.Postgres
-	Redis    *database.Redis
+	Postgres *pgxpool.Pool
+	Redis    *redis.Client
 }
 
 func New() (*Application, error) {
@@ -50,7 +55,7 @@ func New() (*Application, error) {
 		ErrorHandler: middlewares.ErrorHandler,
 	}
 	app := fiber.New(fiberConfig)
-
+	integrations.IntegrateGoogle(&cfg.Google)
 	middlewares.RegisterMiddlewares(app, &cfg)
 	app.Get("/healthz", func(c fiber.Ctx) error {
 		return c.Status(http.StatusOK).JSON(fiber.Map{
@@ -69,6 +74,7 @@ func New() (*Application, error) {
 		})
 	})
 	app.Use("/docs/*", static.New("./docs"))
+	routes.AuthRoutes(app, &cfg, postgres)
 	return &Application{
 		Fiber:    app,
 		Cfg:      &cfg,
@@ -83,7 +89,7 @@ func (a *Application) Run() error {
 
 func (a *Application) GracefulShutdown(shutdownCtx context.Context) error {
 	err := a.Fiber.ShutdownWithContext(shutdownCtx)
-	a.Postgres.Close()
-	a.Redis.Close()
+	database.Close(a.Postgres)
+	database.CloseRedis(a.Redis)
 	return err
 }

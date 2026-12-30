@@ -1,7 +1,7 @@
 -- migrate:up
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name TEXT NOT NULL CHECK(length(trim(name)) > 2),
+    name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT DEFAULT NULL CHECK(length(trim(password_hash)) > 8),
     auth_provider TEXT NOT NULL DEFAULT 'local',

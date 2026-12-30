@@ -3,16 +3,13 @@ package database
 import (
 	"context"
 	"fmt"
-	"starter/backend/internal/config"
+
+	"github.com/Shivraj1712/Lattice.git/internal/config"
 
 	"github.com/redis/go-redis/v9"
 )
 
-type Redis struct {
-	redis *redis.Client
-}
-
-func NewRedis(ctx context.Context, cfg *config.RedisConfig) (*Redis, error) {
+func NewRedis(ctx context.Context, cfg *config.RedisConfig) (*redis.Client, error) {
 	redisCfg, err := redis.ParseURL(cfg.URL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse redis from connection string: %w", err)
@@ -26,13 +23,11 @@ func NewRedis(ctx context.Context, cfg *config.RedisConfig) (*Redis, error) {
 		_ = client.Close()
 		return nil, fmt.Errorf("redis ping error:%w", pingErr.Err())
 	}
-	return &Redis{
-		redis: client,
-	}, nil
+	return client, nil
 }
 
-func (r *Redis) Close() {
-	if r != nil && r.redis != nil {
-		_ = r.redis.Close()
+func CloseRedis(r *redis.Client) {
+	if r != nil {
+		_ = r.Close()
 	}
 }

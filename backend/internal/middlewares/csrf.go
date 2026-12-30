@@ -1,8 +1,9 @@
 package middlewares
 
 import (
-	"starter/backend/internal/config"
 	"time"
+
+	"github.com/Shivraj1712/Lattice.git/internal/config"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/extractors"
@@ -19,13 +20,18 @@ func CSRF(cfg *config.Config) fiber.Handler {
 		CookieSameSite: sameSite,
 		CookiePath:     "/",
 		CookieSecure:   cfg.AppEnv == "PRODUCTION",
-		CookieHTTPOnly: true,
+		CookieHTTPOnly: false,
 		TrustedOrigins: []string{cfg.HTTP.HTTPFrontendOrigin},
 		SingleUseToken: false,
 		IdleTimeout:    24 * time.Hour,
 		Extractor:      extractors.FromHeader("X-CSRF-Token"),
 		Next: func(c fiber.Ctx) bool {
-			return c.Path() == "/healthz"
+			path := c.Path()
+			return path == "/healthz" ||
+				path == "/api/v2/auth/signup" ||
+				path == "/api/v2/auth/login" ||
+				path == "/api/v2/auth/google" ||
+				path == "/api/v2/auth/google/callback"
 		},
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			return fiber.NewError(fiber.StatusForbidden, "invalid or missing csrf token")
